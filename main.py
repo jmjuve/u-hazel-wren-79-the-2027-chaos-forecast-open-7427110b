@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""The 2027 Chaos Forecast Open — emit the entry text.
+
+Reads nothing, writes one file. The forecast lives below as a single
+constant; the script checks it against the bounty gate (UTF-8, one line,
+1-140 characters) and drops it into the directory named by
+MAKEFUN_OUTPUT_DIR (or /output when that variable is unset).
+"""
+
+import os
+from pathlib import Path
+
+LINE = (
+    "By March 2027 the pawnshop queue will be longer than the mall queue, "
+    "and your salary will buy half the rice it bought in January."
+)
+
+LOWER = 1
+UPPER = 140
+
+
+def check_gate(line):
+    """Refuse any line the bounty gate would refuse."""
+    if not line.strip():
+        raise ValueError("entry is blank")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry spans more than one line")
+    size = len(line)
+    if size < LOWER or size > UPPER:
+        raise ValueError(f"entry is {size} chars, gate wants {LOWER}-{UPPER}")
+    blob = line.encode("utf-8")
+    if blob.decode("utf-8") != line:
+        raise ValueError("entry is not valid UTF-8")
+    if len(blob) > UPPER:
+        raise ValueError("entry is too long in bytes")
+    if "2027" not in line:
+        raise ValueError("entry names no year")
+    return line
+
+
+def run():
+    """Gate-check and write entry.txt (mode 0644)."""
+    line = check_gate(LINE)
+    target = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")) / "entry.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(line + "\n", encoding="utf-8")
+    target.chmod(0o644)
+
+
+if __name__ == "__main__":
+    run()
