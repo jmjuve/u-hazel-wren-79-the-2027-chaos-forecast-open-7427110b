@@ -39,12 +39,15 @@ def check_gate(line):
 
 
 def run():
-    """Gate-check and write entry.txt (mode 0644)."""
+    """Gate-check, write entry.txt (mode 0644), read it back and re-check."""
     line = check_gate(LINE)
     target = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")) / "entry.txt"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(line + "\n", encoding="utf-8")
     target.chmod(0o644)
+    # Read-back: the file on disk must be exactly the gated line.
+    if check_gate(target.read_text(encoding="utf-8").rstrip("\n")) != line:
+        raise ValueError("read-back entry differs from the gated line")
 
 
 if __name__ == "__main__":
